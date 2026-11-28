@@ -35,3 +35,4 @@ La base de datos SQLite (`./data/brasa-milpa.db`) y los datos iniciales (*seed*)
 | **ERR-08** | Tipado débil `any` y código muerto | `src/types/order.ts` y `src/lib/legacy-utils.ts` |
 | **ERR-09** | Consultas N+1 | `src/app/api/admin/orders/route.ts` (consultas por cada orden dentro de `for`) |
 | **ERR-10** | Manejo de errores deficiente / fuga de stack | `src/app/api/payments/route.ts` (`catch` vacío) y `src/app/api/auth/register/route.ts` (`console.log` + `stack` en `500`) |
+| **ERR-11** | Buenas prácticas React/JS | `src/components/PromoTicker.tsx` (`setInterval` sin limpieza en `useEffect`, `var`, `==` débil y `key={index}`) |

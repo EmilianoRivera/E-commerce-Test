@@ -216,7 +216,7 @@ export function CatalogClient({
             return (
               <article
                 key={product.id}
-                className="group rounded-2xl bg-white border border-[#E4DBCE] overflow-hidden flex flex-col hover:border-[#C7B8A5] transition-colors"
+                className="group card-hover rounded-2xl bg-white border border-[#E4DBCE] overflow-hidden flex flex-col hover:border-[#C7B8A5]"
               >
                 <Link
                   href={`/salsas/${product.slug}`}

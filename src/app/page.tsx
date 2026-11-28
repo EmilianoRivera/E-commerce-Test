@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowDownRight, Truck, ShieldCheck, Flame } from "lucide-react";
 import { getDb } from "@/lib/db";
 import { CatalogClient, type ProductItem } from "@/components/CatalogClient";
+import { PromoTicker } from "@/components/PromoTicker";
 
 export const dynamic = "force-dynamic";
 
@@ -18,9 +19,11 @@ export default function HomePage() {
   const products: ProductItem[] = rawProducts.map((p) => ({ ...p }));
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-14">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-12">
+      <PromoTicker />
+
       {/* Hero editorial artesanal */}
-      <section className="rounded-3xl bg-[#1E1916] text-[#FAF6F0] p-8 sm:p-12 lg:p-16 grid lg:grid-cols-12 gap-8 items-center">
+      <section className="animate-hero-reveal rounded-3xl bg-[#1E1916] text-[#FAF6F0] p-8 sm:p-12 lg:p-16 grid lg:grid-cols-12 gap-8 items-center">
         <div className="lg:col-span-7 space-y-6">
           <h1 className="font-display text-4xl sm:text-5xl font-extrabold leading-[1.06] tracking-tight">
             Fuego lento, chiles de origen y carácter de comal.
