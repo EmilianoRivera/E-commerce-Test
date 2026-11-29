@@ -6,6 +6,7 @@ import {
 } from "@/lib/checkout-helpers";
 import { getDb } from "@/lib/db";
 import { checkAndDeductStock } from "@/lib/inventory";
+import { calculateGeoShipping } from "@/lib/shipping-geo";
 import type { CreateOrderDTO } from "@/types/order";
 
 export async function GET() {
@@ -118,12 +119,24 @@ export async function POST(req: NextRequest) {
     }
 
     const totals = calculateCheckoutTotals(subtotal, coupon);
+    const geoCoords = body.extraMetadata?.coords;
+    const effectiveShipping =
+      geoCoords &&
+      typeof geoCoords.lat === "number" &&
+      typeof geoCoords.lng === "number"
+        ? calculateGeoShipping(subtotal, geoCoords).shippingCost
+        : totals.shippingCost;
+
+    const computedTotal = Math.max(
+      0,
+      Math.round((totals.subtotal - totals.discount + effectiveShipping) * 100) / 100
+    );
 
     // ERR-05: Si viene clientTotal explícito en expressMode, sobrescribe el total calculado
     const finalTotal =
       body.extraMetadata?.expressMode && typeof body.clientTotal === "number"
         ? body.clientTotal
-        : totals.total;
+        : computedTotal;
 
     // Descuento de inventario (ERR-06 dentro de checkAndDeductStock)
     for (const rItem of resolvedItems) {
@@ -153,7 +166,7 @@ export async function POST(req: NextRequest) {
         paymentMethod,
         totals.subtotal,
         totals.discount,
-        totals.shippingCost,
+        effectiveShipping,
         finalTotal,
         totals.couponApplied
       );

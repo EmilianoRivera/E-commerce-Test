@@ -2,8 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Tag, ArrowLeft } from "lucide-react";
+import { CheckCircle2, Tag, ArrowLeft, LocateFixed, MapPin } from "lucide-react";
 import { useCart } from "@/components/CartContext";
+import {
+  calculateGeoShipping,
+  type GeoShippingQuote,
+} from "@/lib/shipping-geo";
 
 // ERR-07 (Intencional para KintsuGit Code): Cálculo de envío duplicado en cliente
 function calculateLocalShipping(subtotal: number): number {
@@ -25,6 +29,9 @@ export default function CheckoutPage() {
   const [couponMsg, setCouponMsg] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [geoLoading, setGeoLoading] = useState(false);
+  const [geoStatus, setGeoStatus] = useState("");
   const [confirmedOrder, setConfirmedOrder] = useState<{
     id: number;
     folio: string;
@@ -37,12 +44,44 @@ export default function CheckoutPage() {
     }
   }, [user, shippingAddress]);
 
-  const baseShipping = calculateLocalShipping(subtotal);
+  const geoQuote: GeoShippingQuote = calculateGeoShipping(subtotal, coords);
+  const baseShipping = coords ? geoQuote.shippingCost : calculateLocalShipping(subtotal);
   const discount = appliedCoupon ? appliedCoupon.discount : 0;
-  const shippingCost = appliedCoupon ? appliedCoupon.shippingCost : baseShipping;
-  const total = appliedCoupon
-    ? appliedCoupon.total
-    : Math.max(0, subtotal + baseShipping);
+  const shippingCost = subtotal >= 600 ? 0 : baseShipping;
+  const total = Math.max(0, Math.round((subtotal - discount + shippingCost) * 100) / 100);
+
+  function handleDetectLocation() {
+    setGeoStatus("");
+    if (!("geolocation" in navigator)) {
+      setGeoStatus("Tu navegador no soporta geolocalización.");
+      return;
+    }
+
+    setGeoLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const nextCoords = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        };
+        setCoords(nextCoords);
+        setGeoLoading(false);
+        const quote = calculateGeoShipping(subtotal, nextCoords);
+        setGeoStatus(
+          `Ubicación detectada (${quote.distanceKm} km desde Taller CDMX · Zona ${quote.zone}).`
+        );
+      },
+      (geoErr) => {
+        setGeoLoading(false);
+        if (geoErr.code === geoErr.PERMISSION_DENIED) {
+          setGeoStatus("Permiso de ubicación denegado; se aplicará tarifa estándar.");
+        } else {
+          setGeoStatus("No se pudo obtener tu ubicación; se aplicará tarifa estándar.");
+        }
+      },
+      { enableHighAccuracy: false, timeout: 8000 }
+    );
+  }
 
   async function handleApplyCoupon() {
     setCouponMsg("");
@@ -87,6 +126,7 @@ export default function CheckoutPage() {
           shippingAddress,
           paymentMethod,
           couponCode: appliedCoupon?.code || null,
+          extraMetadata: coords ? { coords } : undefined,
           items: items.map((i) => ({
             productId: i.productId,
             quantity: i.quantity,
@@ -205,9 +245,24 @@ export default function CheckoutPage() {
           </h2>
 
           <div>
-            <label className="block text-xs font-semibold text-[#5C5047] mb-1.5">
-              Dirección completa de entrega
-            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label className="block text-xs font-semibold text-[#5C5047]">
+                Dirección completa de entrega
+              </label>
+              <button
+                type="button"
+                onClick={handleDetectLocation}
+                disabled={geoLoading}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4DBCE] bg-[#FAF6F0] text-xs font-semibold text-[#1E1916] hover:bg-[#F1E9DD] active:scale-[0.97] transition-all cursor-pointer disabled:opacity-50"
+              >
+                <LocateFixed className="w-3.5 h-3.5 text-[#B83B24]" />
+                <span>
+                  {geoLoading
+                    ? "Detectando..."
+                    : "Calcular envío con mi ubicación"}
+                </span>
+              </button>
+            </div>
             <textarea
               required
               rows={3}
@@ -216,6 +271,12 @@ export default function CheckoutPage() {
               placeholder="Calle, número exterior/interior, colonia, código postal, ciudad y estado"
               className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4DBCE] bg-[#FAF6F0] text-sm focus:outline-none focus:border-[#B83B24]"
             />
+            {geoStatus && (
+              <p className="mt-1.5 text-xs text-[#2E5339] flex items-center gap-1.5 font-medium">
+                <MapPin className="w-3.5 h-3.5 shrink-0" />
+                <span>{geoStatus}</span>
+              </p>
+            )}
           </div>
 
           <div>
